@@ -64,6 +64,29 @@ class ApiValueError(OpenApiException, ValueError):
         super(ApiValueError, self).__init__(full_msg)
 
 
+class AuthenticationRequiredException(OpenApiException):
+    """Raised before sending a request when the endpoint requires
+    authentication but the client's configuration has no credentials
+    for any of the endpoint's auth schemes."""
+
+    def __init__(self, auth_settings, method=None, resource_path=None) -> None:
+        """
+        Args:
+            auth_settings (list): the names of the auth schemes the
+                endpoint accepts, none of which are configured.
+            method (str): the HTTP method of the refused request.
+            resource_path (str): the path of the refused request.
+        """
+        self.auth_settings = list(auth_settings)
+        self.method = method
+        self.resource_path = resource_path
+        target = " ".join(part for part in (method, resource_path) if part)
+        msg = "No credentials configured for any of {0}".format(self.auth_settings)
+        if target:
+            msg = "{0} (refused {1})".format(msg, target)
+        super(AuthenticationRequiredException, self).__init__(msg)
+
+
 class ApiAttributeError(OpenApiException, AttributeError):
     def __init__(self, msg, path_to_item=None) -> None:
         """

@@ -33,6 +33,7 @@ from tidal import rest
 from tidal.exceptions import (
     ApiValueError,
     ApiException,
+    AuthenticationRequiredException,
     BadRequestException,
     UnauthorizedException,
     ForbiddenException,
@@ -677,6 +678,8 @@ class ApiClient:
         The object type is the return value of sanitize_for_serialization().
         :param request_auth: if set, the provided settings will
                              override the token in the configuration.
+        :raises AuthenticationRequiredException: if the endpoint requires
+            authentication and none of its auth schemes are configured.
         """
         if not auth_settings:
             return
@@ -691,6 +694,7 @@ class ApiClient:
                 request_auth
             )
         else:
+            applied = False
             for auth in auth_settings:
                 auth_setting = self.configuration.auth_settings().get(auth)
                 if auth_setting:
@@ -702,6 +706,11 @@ class ApiClient:
                         body,
                         auth_setting
                     )
+                    applied = True
+            if not applied:
+                raise AuthenticationRequiredException(
+                    auth_settings, method=method, resource_path=resource_path
+                )
 
     def _apply_auth_params(
         self,
